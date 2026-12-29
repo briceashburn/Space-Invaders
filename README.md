@@ -29,14 +29,19 @@ Here is a picture of our game logo:
 
 
 ## Technologies
-* Java version 11.0.8 (https://www.oracle.com/java/) 
-* Git	version 2.17.1 (https://github.com/team) 
-* Sourcetree version 4.0.2 (https://support.atlassian.com/bitbucket-cloud/docs/tutorial-learn-bitbucket-with-sourcetree/)
-* Jira (https://www.atlassian.com/software/jira)
-* BitBucket (https://bitbucket.org/product)
+* Java 21
+* Gradle 9.9.4 (Gradle Wrapper)
+* JUnit Jupiter 6.1.3
 
 ## Setup
-* Follow the hyperlinks listed above to set up your local environment needed.
+Install a Java 21 JDK, then run these commands from the repository root:
+
+```sh
+./gradlew test
+./gradlew run
+```
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 ## Features
 
