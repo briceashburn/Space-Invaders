@@ -41,11 +41,19 @@ public class TestPlayer {
     }
 
     @Test
-    void setX_updatesLocX() {
+    void setX_movesHitboxWithPlayer() {
         player.setX(200);
-        // verify via update cycle: hitbox should follow locX
+        ArrayList<Projectile> incoming = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            Projectile bullet = new Projectile(1);
+            bullet.setLoc(200, 600);
+            incoming.add(bullet);
+        }
+
+        player.checkHit(incoming);
         player.update();
-        // No exception thrown = pass; locX state is internal
+
+        assertFalse(player.isAlive());
     }
 
     @Test
@@ -56,21 +64,18 @@ public class TestPlayer {
     }
 
     @Test
-    void checkHit_reducesHealthWhenBulletIntersects() {
-        // Place bullet directly at player hitbox position
-        // Player hitbox is initialized at (70, -70, 50, 50); update() moves it to (locX, locY)
-        player.update(); // sync hitbox to (400, 600)
-
+    void checkHit_depletesHealthAfterTenHits() {
         ArrayList<Projectile> incoming = new ArrayList<>();
-        Projectile bullet = new Projectile(1); // owner=1 (alien)
-        bullet.setLoc(400, 600);               // overlaps player hitbox
-        bullet.update();                        // sync pBox to (400, 600)
-        incoming.add(bullet);
+        for (int i = 0; i < 10; i++) {
+            Projectile bullet = new Projectile(1);
+            bullet.setLoc(400, 600);
+            incoming.add(bullet);
+        }
 
         player.checkHit(incoming);
-        // Player started at 100 health; a hit subtracts damage (10)
-        // We can't read health directly, but player should still be alive (100-10 = 90)
-        assertTrue(player.isAlive());
+        player.update();
+
+        assertFalse(player.isAlive());
     }
 
     @Test

@@ -26,3 +26,8 @@ On Windows, use `gradlew.bat run`.
 ```
 
 The application entry point is `SpaceAdventure3398.GameRunner`.
+
+## Controls
+
+- Left and right arrow keys move the ship.
+- Space fires.

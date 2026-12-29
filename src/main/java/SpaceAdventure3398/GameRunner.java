@@ -6,21 +6,13 @@
 
 package SpaceAdventure3398;
 
-import javax.swing.*;
+import javax.swing.SwingUtilities;
 
 public class GameRunner
 {
-	public static void main(String args[])
+	public static void main(String[] args)
 	{
-
-		SwingUtilities.invokeLater(new Runnable()
-		{
-			@Override
-			public void run()
-			{
-				new ScreenManager();
-			}
-		});
+		SwingUtilities.invokeLater(ScreenManager::new);
 	}
 
 }

@@ -14,6 +14,10 @@ import javax.swing.*;
 
 public class PlayRunner extends JPanel implements ActionListener
 {
+  private static final int PLAYER_SIZE = 50;
+  private static final Font STAGE_FONT = new Font("courier",Font.BOLD,50);
+  private static final Color SCORE_COLOR = new Color(51, 150, 255);
+
   final Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
   final int width = screenSize.width;
   final int height = screenSize.height;
@@ -23,7 +27,7 @@ public class PlayRunner extends JPanel implements ActionListener
   private final ScreenManager manager;
   final Background background = new Background();
 
-  Player playerShip;
+  final Player playerShip;
   final EnemyManager aMan = new EnemyManager();
 
   int stage,stageDelay;
@@ -35,8 +39,9 @@ public class PlayRunner extends JPanel implements ActionListener
   // variables used to move and maintain player ship position
   private int xDelta = 0;
   private final Timer gameLoop;
-  private int xPos = width/2;
-  private final int radius = 10;
+  private int xPos = width/2 - PLAYER_SIZE/2;
+  private boolean leftPressed;
+  private boolean rightPressed;
 
   public PlayRunner(ScreenManager manager)
   {
@@ -51,7 +56,7 @@ public class PlayRunner extends JPanel implements ActionListener
     background.giveFrameWidth(width);
     setButton();//adds the back button
 
-    playerShip = new Player(width/2, (int)(height*0.80) );
+    playerShip = new Player(xPos, (int)(height*0.80) );
     playerShip.setPicture(playerPic);
 
 
@@ -68,17 +73,19 @@ public class PlayRunner extends JPanel implements ActionListener
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0, true), "released.left");
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0, true), "released.right");
 
-    am.put("pressed.left", new MoveAction(-15, true));
-    am.put("pressed.right", new MoveAction(15, true));
+    am.put("pressed.left", new MoveAction(-1, true));
+    am.put("pressed.right", new MoveAction(1, true));
     am.put("pressed.space", new AbstractAction()
     {
       public void actionPerformed(ActionEvent e)
       {
-        playerShip.shoot();
+        if (running && playerShip.isAlive()) {
+          playerShip.shoot();
+        }
       }
     });
-    am.put("released.left", new MoveAction(0, false));
-    am.put("released.right", new MoveAction(0, false));
+    am.put("released.left", new MoveAction(-1, false));
+    am.put("released.right", new MoveAction(1, false));
 
 	/***************************************************************/
 
@@ -89,22 +96,12 @@ public class PlayRunner extends JPanel implements ActionListener
     difficulty = manager.accessDifficultySetting();
     running = false;
 
-    gameLoop = new Timer(20, e -> {
-        if (running && xDelta != 0) {
-            xPos += xDelta;
-            if (xPos < 0) {
-                xPos = 0;
-            } else if (xPos + radius > getWidth()) {
-                xPos = getWidth() - radius;
-            }
-        }
-        update();
-    });
+    gameLoop = new Timer(20, e -> updateGame());
     gameLoop.setInitialDelay(0);
-    gameLoop.start();
+    gameLoop.setCoalesce(true);
   }
 
-	public class MoveAction extends AbstractAction {
+	private final class MoveAction extends AbstractAction {
 
 		private final int direction;
 		private final boolean keyDown;
@@ -116,7 +113,12 @@ public class PlayRunner extends JPanel implements ActionListener
 
 		@Override
 		public void actionPerformed(ActionEvent e) {
-		    xDelta = keyDown ? direction : 0;
+        if (direction < 0) {
+          leftPressed = keyDown;
+        } else {
+          rightPressed = keyDown;
+        }
+        xDelta = (rightPressed ? 15 : 0) - (leftPressed ? 15 : 0);
 		}
 	}
 
@@ -141,15 +143,7 @@ public class PlayRunner extends JPanel implements ActionListener
     {
       public void actionPerformed(ActionEvent e)
       {
-        aMan.killAllAliens();
-        difficulty = manager.accessDifficultySetting();
-        //aMan.makeAliens(difficulty);
-        playerShip.revive();
-        stage = 0;
-        xPos = width/2;
-        restart.setVisible(false);
-        nameInputted = false;
-        aMan.resetScore();
+        resetGame();
         manager.showMenu();
       }
     });
@@ -157,18 +151,50 @@ public class PlayRunner extends JPanel implements ActionListener
     this.add(restart);
   }
 
-  //starts the update thread which should update all gameplay parts
+  //starts gameplay updates
   public void startPlay()
   {
+    if (!playerShip.isAlive()) {
+      resetGame();
+    }
+    difficulty = manager.accessDifficultySetting();
     running = true;
+    leftPressed = false;
+    rightPressed = false;
+    xDelta = 0;
+    gameLoop.start();
+  }
+
+  public void stopPlay()
+  {
+    running = false;
+    leftPressed = false;
+    rightPressed = false;
+    xDelta = 0;
+    gameLoop.stop();
+  }
+
+  private void resetGame()
+  {
+    aMan.killAllAliens();
+    difficulty = manager.accessDifficultySetting();
+    playerShip.revive();
+    stage = 0;
+    stageDelay = 0;
+    newStage = false;
+    xPos = width/2 - PLAYER_SIZE/2;
+    restart.setVisible(false);
+    nameInputted = false;
+    aMan.resetScore();
   }
 
   //updates all of the gameplay parts
-  public void update()
+  private void updateGame()
   {
-    difficulty = manager.accessDifficultySetting();
     if(running)
     {
+      xPos = Math.max(0, Math.min(getWidth() - PLAYER_SIZE, xPos + xDelta));
+      playerShip.setX(xPos);
       background.update();
       if(aMan.allDead() && !newStage)
       {
@@ -205,6 +231,7 @@ public class PlayRunner extends JPanel implements ActionListener
           aMan.saveScore(name);
         }
         restart.setVisible(true);
+        stopPlay();
       }
 
       repaint();
@@ -215,7 +242,7 @@ public class PlayRunner extends JPanel implements ActionListener
  // @Override
   public void actionPerformed(ActionEvent e)
   {
-    running = false;
+    stopPlay();
     manager.showMenu();
   }
 
@@ -234,17 +261,16 @@ public class PlayRunner extends JPanel implements ActionListener
 		background.paintComponent(g);
     aMan.draw(g,this);
 
-		playerShip.setX(xPos);
 		playerShip.draw(g,this);
 		//playerShip.bullet.draw(g,this);
-		g.setColor( new Color(51, 150, 255) );
+		g.setColor(SCORE_COLOR);
 		//g.drawString("Score:  ", 20, height -100);
 		g.drawString("Score:  " + aMan.getScore(), 20, height -100);
 
     if(newStage)
     {
       g.setColor(Color.yellow);
-      g.setFont(new Font("courier",Font.BOLD,50));
+      g.setFont(STAGE_FONT);
       g.drawString("Stage: " + stage,width/2-100,height/2);
     }
 

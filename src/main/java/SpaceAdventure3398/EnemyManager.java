@@ -108,21 +108,18 @@ public class EnemyManager
   //if an alien is hit then it is deleted.
   public void checkHit(Projectile b)
   {
-    int cnt = 0;
-    for(Alien a : aliens)
+    for (int i = 0; i < aliens.size(); i++)
     {
-      //b1.move(b.getXCoord(),b.getYCoord());
-
+      Alien a = aliens.get(i);
       if(a.gotHit(b.getPBox()))
       {
         a.kill();
-        alienBullets.remove(cnt);
-        aliens.remove(cnt);
+        alienBullets.remove(i);
+        aliens.remove(i);
 	      playerScore.updateCurrentScore(10);
         b.setLoc(0,-15);
         break;
       }
-      cnt++;
     }
   }
 

@@ -15,6 +15,8 @@ import java.awt.*;
 
 public class Planets extends Rectangle implements SpaceBodies
 {
+	private static final Color PLANET_COLOR = new Color(0, 153, 0);
+
 	private int posX, posY, size, spd, BgWidth;
 	private final int BgHeight;
 
@@ -69,7 +71,7 @@ public class Planets extends Rectangle implements SpaceBodies
 	@Override
 	public void draw(Graphics g)
 	{
-		g.setColor(new Color(0,153,0));
+		g.setColor(PLANET_COLOR);
 		g.fillRect(posX, posY, size, size);
 		g.fillRect(posX+5, posY-5, size-10, size+10);
 		g.fillRect(posX-5, posY+5, size+10, size-10);

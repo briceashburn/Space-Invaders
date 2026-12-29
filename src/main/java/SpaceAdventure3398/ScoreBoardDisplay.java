@@ -14,6 +14,9 @@ import javax.imageio.ImageIO;
 
 public class ScoreBoardDisplay extends JPanel implements ActionListener
 {
+  private static final Font SCORE_FONT = new Font("Courier", Font.BOLD, 30);
+  private static final Color SCORE_COLOR = new Color(51, 150, 255);
+
   final Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
   final int width = screenSize.width;
   final int height = screenSize.height;
@@ -22,6 +25,7 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   private final ScreenManager manager;//screen manager
   ImageIcon backPic;
   private Scoreboard scoreboard;
+  private String[] scoreLines = new String[0];
 
   public ScoreBoardDisplay(ScreenManager manager)
   {
@@ -63,50 +67,51 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
 
   void setScoreboard(Scoreboard s)
   {
-    this.scoreboard	 = s;
+    scoreboard = s;
+    updateScoreLines();
+  }
+
+  void refreshScores()
+  {
+    if (scoreboard != null) {
+      scoreboard.readFile();
+      updateScoreLines();
+    }
+  }
+
+  private void updateScoreLines()
+  {
+    if (scoreboard != null) {
+      scoreLines = scoreboard.getScores().lines().toArray(String[]::new);
+      repaint();
+    }
   }
 
   @Override
   public void paintComponent(Graphics g)
   {
-    try
-    {
+    super.paintComponent(g);
+    if (background != null) {
       g.drawImage(background,0,0,width,height,this);
-    }
-    catch(Exception e)
-    {
+    } else {
       g.setColor(Color.black);
       g.fillRect(0,0,width,height);
     }
-    try
-    {
+
+    if (panelTitle != null) {
       g.drawImage(panelTitle,width/2-panelTitle.getWidth()/2,10,this);
-
-	  /* Display the top scores  */
-	  scoreboard.readFile();
-	  String[] lines = scoreboard.getScores().split("\n");
-
-	  int x = 460; // width/2 - stringWidth/2;
-	  int y = 200;
-
-      g.setFont(new Font( "Courier", Font.BOLD, 30 ));
-	  g.setColor( new Color(51, 150, 255) );
-
-	  // The drawString method does not process \n well, so split it
-	  // into lines and output the lines at 30 pixel intervals
-      int lineNum = 0;
-	  int offset = 30;
-	  for(String line : lines)
-	  {
-      	g.drawString(line, x, y + lineNum*offset );
-		++lineNum;
-	  }
-    }
-    catch(Exception e)
-    {
-      g.drawString("ScoreBoard",width/2,10);
     }
 
+    if (scoreboard != null) {
+      g.setFont(SCORE_FONT);
+      g.setColor(SCORE_COLOR);
+      int x = 460;
+      int y = 200;
+      int offset = 30;
+      for (int lineNum = 0; lineNum < scoreLines.length; lineNum++) {
+        g.drawString(scoreLines[lineNum], x, y + lineNum * offset);
+      }
+    }
   }
 
 }

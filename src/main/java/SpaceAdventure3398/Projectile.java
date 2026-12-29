@@ -32,7 +32,7 @@ public class Projectile extends Rectangle
     speed = 12;
     damage = 10;
     this.owner = owner;
-    pBox = new Rectangle(15,-30,7,10);
+    pBox = new Rectangle(locx, locy, myWidth, myHeight);
 	}
 
 	public void update()
@@ -42,13 +42,14 @@ public class Projectile extends Rectangle
         locy += speed;
       else if(owner == 2)
         locy -= speed;
-    pBox.move(locx,locy);
+    pBox.setLocation(locx, locy);
 	}
 
   public void setLoc(int x, int y)
   {
     locx = x;
     locy = y;
+    pBox.setLocation(x, y);
   }
 
   public boolean hitBound()

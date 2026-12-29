@@ -51,6 +51,20 @@ public class TestEnemyManager {
     }
 
     @Test
+    void checkHit_removesAlienAndBulletAndAddsScore() {
+        manager.makeAliens(0);
+        Alien alien = manager.aliens.get(0);
+        Projectile projectile = new Projectile(2);
+        projectile.setLoc(alien.getXCoord(), alien.getYCoord());
+
+        manager.checkHit(projectile);
+
+        assertEquals(29, manager.aliens.size());
+        assertEquals(29, manager.getAlienBullets().size());
+        assertEquals(10, manager.getScore());
+    }
+
+    @Test
     void resetScore_setsScoreToZero() {
         manager.getScore(); // access before update
         manager.resetScore();

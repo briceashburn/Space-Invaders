@@ -54,6 +54,7 @@ public class ScreenManager
   //switches to the main menu screen
   public void showMenu()
   {
+    pRun.stopPlay();
     cl.show(container, "1");
   }
 
@@ -67,7 +68,7 @@ public class ScreenManager
   //switches to the scoreboard
   public void showScoreB()
   {
-    sDisp.repaint();
+    sDisp.refreshScores();
     cl.show(container, "3");
   }
 

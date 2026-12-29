@@ -9,8 +9,8 @@
 package SpaceAdventure3398;
 
 import javax.swing.*;
-import java.util.*;
 import java.awt.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Alien extends Rectangle
 {
@@ -27,25 +27,24 @@ public class Alien extends Rectangle
   final int screenHeight = screenSize.height;
   ImageIcon picture;
 	boolean alive, shot;
-  int locX, locY, speedX, rand;
-  final Random dice;
+  int locX, locY, speedX;
   final Projectile bullet;
 
   AlienMovementType movement;
 
   int direction = 1;
 
-  private final Rectangle al = new Rectangle(-70,-70,50,50);
+  private final Rectangle al;
 
   public Alien(int x, int y,ImageIcon pic)
   {
     locX = x + 5; // start each ship with a slight offset to the right
     locY = y;
+    al = new Rectangle(locX, locY, 50, 50);
     speedX = 3;
     alive = true;
     bullet = new Projectile(1);
     shot = false;
-    dice = new Random();
     picture = pic;
 
 	movement = new AlienMovementBasic();
@@ -87,11 +86,9 @@ public class Alien extends Rectangle
 		locX += movement.move( speedX, direction );
     	al.setLocation(locX,locY);
 
-		rand = dice.nextInt(200);
-
 		if(alive)
 		{
-			if(rand == 0 && !shot)
+			if(!shot && ThreadLocalRandom.current().nextInt(200) == 0)
 			{
 				bullet.setLoc(locX +  picture.getIconWidth()/2 , locY + (int)(picture.getIconHeight() * 0.9));
         //bullet.setLoc(locX +  picture.getIconWidth()/2 , locY + (picture.getIconHeight() + 5));
@@ -124,7 +121,7 @@ public class Alien extends Rectangle
 
   public boolean gotHit(Rectangle r)
   {
-    return al.intersects(r) || r.intersects(al);
+    return al.intersects(r);
   }
 
   public Projectile getBullet()

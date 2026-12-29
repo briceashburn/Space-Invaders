@@ -6,6 +6,9 @@ import java.util.*;
 
 public class Player extends Rectangle
 {
+  private static final int SPRITE_SIZE = 50;
+  private static final Font HEALTH_FONT = new Font("Courier", Font.BOLD, 25);
+
   private static Dimension getScreenSizeSafe() {
     try {
       return Toolkit.getDefaultToolkit().getScreenSize();
@@ -32,7 +35,7 @@ public class Player extends Rectangle
     bullets = new ArrayList<Projectile>();
     alive = true;
     health = 100;
-    hitbox = new Rectangle(70,-70,50,50);
+    hitbox = new Rectangle(locX, locY, SPRITE_SIZE, SPRITE_SIZE);
   }
 
   public void setPicture(ImageIcon p)
@@ -44,6 +47,7 @@ public class Player extends Rectangle
   {
     locX = (picture != null) ? 0-picture.getIconWidth() : -50;
     locY = (picture != null) ? 0-picture.getIconHeight() : -50;
+    hitbox.setLocation(locX, locY);
     alive = false;
   }
 
@@ -51,6 +55,7 @@ public class Player extends Rectangle
   {
     locX = (picture != null) ? width/2-(picture.getIconWidth()/2) : width/2;
     locY = (int)(height*.8);
+    hitbox.setLocation(locX, locY);
     health = 100;
     alive = true;
   }
@@ -66,7 +71,7 @@ public class Player extends Rectangle
   public void update()
   {
     locX += speed;
-    hitbox.move(locX,locY);
+    hitbox.setLocation(locX, locY);
     bullets.forEach(Projectile::update);
     bullets.removeIf(Projectile::hitBound);
     if(health <= 0)
@@ -96,6 +101,7 @@ public class Player extends Rectangle
   public void setX(int x)
   {
   	locX = x;
+    hitbox.setLocation(locX, locY);
   }
 
   public ArrayList<Projectile> getBullets()
@@ -114,24 +120,24 @@ public class Player extends Rectangle
     {
       if(picture != null)
       {
-        g.drawImage(picture.getImage(),locX,locY,50,50,c);
+        g.drawImage(picture.getImage(),locX,locY,SPRITE_SIZE,SPRITE_SIZE,c);
         for(Projectile b : bullets)
           b.draw(g,c);
         g.setColor(Color.red);
         g.fillRect(150,height-80,health*2,20);
-        g.setFont(new Font("Courier",Font.BOLD, 25));
+        g.setFont(HEALTH_FONT);
         g.drawString("Health: ",20,height-60);
       }
       else
       {
         g.setColor(Color.blue);
-        g.fillRect(x,y,50,50);
+        g.fillRect(x,y,SPRITE_SIZE,SPRITE_SIZE);
       }
     }
     else
     {
       g.setColor(Color.red);
-      g.setFont(new Font("Courier",Font.BOLD, 25));
+      g.setFont(HEALTH_FONT);
       g.drawString("Health: ",20,height-60);
       g.drawString("Dead", 150,height-60);
     }

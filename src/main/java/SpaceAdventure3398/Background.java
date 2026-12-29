@@ -61,7 +61,6 @@ public class Background extends JPanel
 		{
 			sb.update();
 		}
-		repaint();
 	}
 
 	//paints the black background and all of the stars and planets
