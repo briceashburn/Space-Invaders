@@ -7,6 +7,8 @@
 package SpaceAdventure3398;
 
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import javax.swing.*;
 
 public class ScreenManager
@@ -43,6 +45,18 @@ public class ScreenManager
 		frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     frame.add(container);
 		frame.pack();
+    frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+        .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "exit-full-screen");
+    frame.getRootPane().getActionMap().put("exit-full-screen", new AbstractAction()
+    {
+      @Override
+      public void actionPerformed(ActionEvent e)
+      {
+        if (isFullScreen) {
+          stopFullScreen();
+        }
+      }
+    });
 		makeFullScreen();
 	}
 
@@ -91,20 +105,17 @@ public class ScreenManager
     frame.setVisible(false);
     frame.dispose();
     frame.setUndecorated(true);
-    if (gd.isFullScreenSupported()) {
-      gd.setFullScreenWindow(frame);
-    } else {
-      frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-      frame.setVisible(true);
-    }
+    frame.setExtendedState(JFrame.NORMAL);
+    frame.setBounds(gd.getDefaultConfiguration().getBounds());
+    frame.setVisible(true);
     isFullScreen = true;
+    frame.validate();
+    frame.repaint();
   }
 
   //makes the game frame go to a windowed view
   public void stopFullScreen()
   {
-    GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
-    gd.setFullScreenWindow(null);
     frame.setVisible(false);
     frame.dispose();
     frame.setUndecorated(false);

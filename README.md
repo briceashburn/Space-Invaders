@@ -29,5 +29,6 @@ The application entry point is `SpaceAdventure3398.GameRunner`.
 
 ## Controls
 
+- Escape exits fullscreen mode to a window.
 - Left and right arrow keys move the ship.
 - Space fires.
