@@ -11,6 +11,11 @@ on:
         required: true
         default: 1.0.0
         type: string
+      publish_release:
+        description: Upload the generated installers to this version's GitHub Release
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -85,7 +90,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || inputs.publish_release
     needs: package
     runs-on: ubuntu-latest
     steps:
@@ -99,11 +104,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GH_REPO" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" --repo "$GH_REPO" --clobber release-assets/*
+          release_tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            release_tag="v${RELEASE_VERSION#v}"
+          fi
+          if gh release view "$release_tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$release_tag" --repo "$GH_REPO" --clobber release-assets/*
           else
-            gh release create "$GITHUB_REF_NAME" --repo "$GH_REPO" release-assets/* \
-              --title "Space Adventure 3398 $GITHUB_REF_NAME" \
+            gh release create "$release_tag" --repo "$GH_REPO" release-assets/* \
+              --title "Space Adventure 3398 $release_tag" \
               --generate-notes
           fi
