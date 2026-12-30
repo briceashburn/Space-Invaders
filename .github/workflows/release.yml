@@ -36,8 +36,8 @@ jobs:
             icon: src/main/resources/images/GameIcon.png
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -77,7 +77,7 @@ jobs:
             --main-class SpaceAdventure3398.GameRunner \
             --dest build/release
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: package-${{ matrix.platform }}
           path: build/release/*
@@ -89,7 +89,7 @@ jobs:
     needs: package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           pattern: package-*
           merge-multiple: true
