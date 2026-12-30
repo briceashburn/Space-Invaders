@@ -25,6 +25,17 @@ On Windows, use `gradlew.bat run`.
 ./gradlew test
 ```
 
+## Download a release
+
+Download the installer for your operating system from the project's GitHub Releases page:
+
+- Windows: `.msi`
+- macOS: `.dmg`
+- Debian/Ubuntu Linux: `.deb`
+
+Installers include a Java runtime. macOS builds are currently unsigned, so Gatekeeper may
+require opening the app with Control-click and choosing **Open**.
+
 The application entry point is `SpaceAdventure3398.GameRunner`.
 High scores are stored in `.space-adventure-3398/topScores.txt` under your home directory,
 independent of the directory used to launch the game. Existing `topScores.txt` files in
@@ -34,4 +45,5 @@ the launch directory are copied there the first time, without changing the origi
 
 - Escape exits fullscreen mode to a window.
 - Left and right arrow keys move the ship.
-- Space fires.
+- Hold Space to fire.
+- P pauses and resumes the game.
