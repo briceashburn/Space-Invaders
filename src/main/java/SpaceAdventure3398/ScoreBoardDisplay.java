@@ -20,13 +20,11 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   private final BufferedImage panelTitle;
   private JButton back;//back button to return to menu
   private final ScreenManager manager;//screen manager
-  private final ImageIcon backPic;
   private Scoreboard scoreboard;
 
   public ScoreBoardDisplay(ScreenManager manager)
   {
     this.manager = manager;
-    backPic = GameResources.icon("Back.png");
     background = GameResources.image("stillBackground.png");
     panelTitle = GameResources.image("Score_Board_Panel.png");
     setLayout(new BorderLayout());
@@ -36,10 +34,7 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   //sets the backbutton to return to the menu
   private void setButton()
   {
-    back = new JButton(backPic);
-    back.setOpaque(false);
-    back.setContentAreaFilled(false);
-    back.setBorder(BorderFactory.createEmptyBorder());
+    back = new GameButton("BACK TO MENU");
     back.addActionListener(this);
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 20, 20));
     topBar.setOpaque(false);

@@ -22,7 +22,7 @@ public class PlayRunner extends JPanel implements ActionListener
   final int width = screenSize.width;
   final int height = screenSize.height;
   private JButton back, pauseButton, restart;
-  ImageIcon backPic, playerPic, restartPic;
+  ImageIcon playerPic, restartPic;
   private final GameSessionState session = new GameSessionState();
   private boolean newHighScore;
   private boolean pauseKeyDown;
@@ -51,7 +51,6 @@ public class PlayRunner extends JPanel implements ActionListener
   public PlayRunner(ScreenManager manager)
   {
     this.manager = manager;
-    backPic = GameResources.icon("Back.png");
     restartPic = GameResources.icon("Restart.png");
     playerPic = GameResources.icon("PlayerShip.png");
 
@@ -169,14 +168,11 @@ public class PlayRunner extends JPanel implements ActionListener
   //makes the back button and restart button
   private void setButton()
   {
-    back = new JButton(backPic);
-    back.setOpaque(false);
-    back.setContentAreaFilled(false);
-    back.setBorder(BorderFactory.createEmptyBorder());
+    back = new GameButton("BACK TO MENU");
     back.addActionListener(this);
     this.add(back);
 
-    pauseButton = new JButton("Pause (P)");
+    pauseButton = new GameButton("PAUSE (P)");
     pauseButton.addActionListener(event -> togglePause());
     this.add(pauseButton);
 
@@ -210,8 +206,9 @@ public class PlayRunner extends JPanel implements ActionListener
     int panelWidth = getWidth() > 0 ? getWidth() : width;
     int panelHeight = getHeight() > 0 ? getHeight() : height;
     int margin = Math.max(12, Math.min(panelWidth, panelHeight) / 40);
-    back.setBounds(margin, margin, backPic.getIconWidth(), backPic.getIconHeight());
-    pauseButton.setBounds(panelWidth - margin - 120, margin, 120, 36);
+    Dimension backSize = back.getPreferredSize();
+    back.setBounds(margin, margin, backSize.width, backSize.height);
+    pauseButton.setBounds(panelWidth - margin - 150, margin, 150, 36);
     restart.setBounds(
         (panelWidth - restartPic.getIconWidth()) / 2,
         panelHeight / 2 + 70,
@@ -248,7 +245,6 @@ public class PlayRunner extends JPanel implements ActionListener
     xDelta = 0;
     gameLoop.stop();
     pauseButton.setVisible(false);
-    manager.audio().stopMusic();
   }
 
   private void togglePause()
@@ -262,7 +258,7 @@ public class PlayRunner extends JPanel implements ActionListener
     rightPressed = false;
     firePressed = false;
     xDelta = 0;
-    pauseButton.setText(session.isPaused() ? "Resume (P)" : "Pause (P)");
+    pauseButton.setText(session.isPaused() ? "RESUME (P)" : "PAUSE (P)");
     if (session.isPaused())
     {
       gameLoop.stop();

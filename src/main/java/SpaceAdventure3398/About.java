@@ -17,12 +17,10 @@ public class About extends JPanel implements ActionListener
   private final BufferedImage panelTitle;
   private final ScreenManager manager;
   private JButton back;//back button
-  private final ImageIcon backPic;
 
   public About(ScreenManager manager)
   {
     this.manager = manager;
-    backPic = GameResources.icon("Back.png");
     background = GameResources.image("stillBackground.png");
     panelTitle = GameResources.image("About_title.png");
     setLayout(new BorderLayout());
@@ -32,10 +30,7 @@ public class About extends JPanel implements ActionListener
   //makes the back button
   private void setButton()
   {
-    back = new JButton(backPic);
-    back.setOpaque(false);
-    back.setContentAreaFilled(false);
-    back.setBorder(BorderFactory.createEmptyBorder());
+    back = new GameButton("BACK TO MENU");
     back.addActionListener(this);
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 20, 20));
     topBar.setOpaque(false);

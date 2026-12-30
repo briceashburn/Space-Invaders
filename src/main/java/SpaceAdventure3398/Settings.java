@@ -10,14 +10,18 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import javax.swing.*;
+import javax.swing.plaf.basic.BasicSliderUI;
 import java.util.Hashtable;
 
 public class Settings extends JPanel implements ActionListener, ItemListener
 {
+  private static final Color SLIDER_ACCENT = new Color(51, 150, 255);
+  private static final Color SLIDER_TRACK = new Color(188, 208, 229);
+  private static final Color SLIDER_LABEL = new Color(173, 222, 255);
+
   private BufferedImage background,panelTitle;
   private final ScreenManager manager;//screen manager
   private JButton back;//back button
-  private final ImageIcon backPic;
 
   private JSlider diff; //difficulty setting
   private final JCheckBox fullscreen = new JCheckBox();
@@ -29,7 +33,6 @@ public class Settings extends JPanel implements ActionListener, ItemListener
   public Settings(ScreenManager manager, GameSettings settings)
   {
     this.manager = manager;
-    backPic = GameResources.icon("Back.png");
     background = GameResources.image("stillBackground.png");
     panelTitle = GameResources.image("Settings_title.png");
     setLayout(new BorderLayout());
@@ -44,10 +47,7 @@ public class Settings extends JPanel implements ActionListener, ItemListener
   //sets the back button
   private void setButton()
   {
-    back = new JButton(backPic);
-    back.setOpaque(false);
-    back.setContentAreaFilled(false);
-    back.setBorder(BorderFactory.createEmptyBorder());
+    back = new GameButton("BACK TO MENU");
     back.addActionListener(this);
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 20, 20));
     topBar.setOpaque(false);
@@ -58,7 +58,8 @@ public class Settings extends JPanel implements ActionListener, ItemListener
   private void setElements(GameSettings settings)
   {
 	  diff = new JSlider(JSlider.HORIZONTAL, 0, 20, settings.difficulty());
-	  diff.setFont(new Font( "Courier", Font.BOLD, 15 ));
+	  diff.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+    diff.setForeground(new Color(51, 150, 255));
     diff.setMajorTickSpacing(5);
     diff.setMinorTickSpacing(1);
     diff.setPaintLabels(true);
@@ -78,22 +79,18 @@ public class Settings extends JPanel implements ActionListener, ItemListener
 
 	  JLabel label;
 	  Hashtable<Integer, JComponent> table = new Hashtable<Integer, JComponent>();
-	  label = new JLabel("0");
-	  label.setForeground( new Color(51, 150, 255) );
+	  label = createSliderLabel("0");
     table.put(0, label);
-	  label = new JLabel("5");
-	  label.setForeground( new Color(51, 150, 255) );
+	  label = createSliderLabel("5");
     table.put(5, label);
-	  label = new JLabel("10");
-	  label.setForeground( new Color(51, 150, 255) );
+	  label = createSliderLabel("10");
     table.put(10, label);
-	  label = new JLabel("15");
-	  label.setForeground( new Color(51, 150, 255) );
+	  label = createSliderLabel("15");
     table.put(15, label);
-	  label = new JLabel("20");
-	  label.setForeground( new Color(51, 150, 255) );
+	  label = createSliderLabel("20");
     table.put(20, label);
 	  diff.setLabelTable(table);
+	  styleSlider(diff);
 
     fullscreen.setOpaque(false);
     fullscreen.addItemListener(this);
@@ -102,10 +99,18 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     music.setOpaque(false);
     music.addItemListener(this);
     volume = new JSlider(0, 100, settings.volume());
+    volume.setForeground(new Color(51, 150, 255));
     volume.setMajorTickSpacing(25);
     volume.setPaintTicks(true);
     volume.setPaintLabels(true);
     volume.setOpaque(false);
+    Hashtable<Integer, JComponent> volumeLabels = new Hashtable<>();
+    for (int value = 0; value <= 100; value += 25)
+    {
+      volumeLabels.put(value, createSliderLabel(Integer.toString(value)));
+    }
+    volume.setLabelTable(volumeLabels);
+    styleSlider(volume);
     volume.addChangeListener(event ->
     {
       if (!volume.getValueIsAdjusting())
@@ -123,7 +128,7 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     constraints.gridy = 0;
     JLabel difficultyLabel = new JLabel("Difficulty:");
     difficultyLabel.setForeground(new Color(51, 150, 255));
-    difficultyLabel.setFont(new Font("Courier", Font.BOLD, 30));
+    difficultyLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
     controls.add(difficultyLabel, constraints);
     constraints.gridx = 1;
     constraints.fill = GridBagConstraints.HORIZONTAL;
@@ -135,7 +140,7 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     constraints.weightx = 0;
     JLabel fullscreenLabel = new JLabel("Full Screen:");
     fullscreenLabel.setForeground(new Color(51, 150, 255));
-    fullscreenLabel.setFont(new Font("Courier", Font.BOLD, 30));
+    fullscreenLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
     controls.add(fullscreenLabel, constraints);
     constraints.gridx = 1;
     controls.add(fullscreen, constraints);
@@ -170,9 +175,51 @@ public class Settings extends JPanel implements ActionListener, ItemListener
   private static JLabel createSettingLabel(String text)
   {
     JLabel label = new JLabel(text);
-    label.setForeground(new Color(51, 150, 255));
-    label.setFont(new Font("Courier", Font.BOLD, 30));
+    label.setForeground(SLIDER_LABEL);
+    label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
     return label;
+  }
+
+  private static JLabel createSliderLabel(String text)
+  {
+    JLabel label = new JLabel(text);
+    label.setForeground(SLIDER_LABEL);
+    label.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+    return label;
+  }
+
+  private static void styleSlider(JSlider slider)
+  {
+    slider.setUI(new BasicSliderUI(slider)
+    {
+      @Override
+      public void paintTrack(Graphics graphics)
+      {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int centerY = trackRect.y + trackRect.height / 2;
+        int trackX = trackRect.x;
+        int trackWidth = Math.max(0, trackRect.width);
+        g.setColor(SLIDER_TRACK);
+        g.fillRoundRect(trackX, centerY - 3, trackWidth, 6, 6, 6);
+        int valueWidth = Math.max(0, Math.min(trackWidth, xPositionForValue(slider.getValue()) - trackX));
+        g.setColor(SLIDER_ACCENT);
+        g.fillRoundRect(trackX, centerY - 3, valueWidth, 6, 6, 6);
+        g.dispose();
+      }
+
+      @Override
+      public void paintThumb(Graphics graphics)
+      {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(SLIDER_ACCENT);
+        g.fillOval(thumbRect.x, thumbRect.y, thumbRect.width, thumbRect.height);
+        g.setColor(Color.WHITE);
+        g.drawOval(thumbRect.x, thumbRect.y, thumbRect.width, thumbRect.height);
+        g.dispose();
+      }
+    });
   }
 
   void setFullScreenSelected(boolean selected)
