@@ -67,12 +67,21 @@ class TestScoreboard {
     @Test
     void saveAndReadPreserveNamesWithSpaces() {
         scoreboard.updateCurrentScore(999);
-        scoreboard.save("Alice Smith");
+        assertTrue(scoreboard.save("Alice Smith"));
 
         Scoreboard reader = new Scoreboard(tempDir.resolve("scores.txt"));
 
         assertEquals(999, reader.getScoreAt(0));
         assertEquals("Alice Smith", reader.getNameAt(0));
+    }
+
+    @Test
+    void saveReportsWhetherTheScoreReachedTheLeaderboard() {
+        assertFalse(scoreboard.save("No score"));
+
+        scoreboard.updateCurrentScore(250);
+
+        assertTrue(scoreboard.save("New Leader"));
     }
 
     @Test

@@ -9,6 +9,7 @@ package SpaceAdventure3398;
 import java.awt.*;
 import javax.swing.*;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class EnemyManager
 {
@@ -22,8 +23,10 @@ public class EnemyManager
 
   final Dimension screenSize = getScreenSizeSafe();
   final int sWidth = screenSize.width;
+  final int sHeight = screenSize.height;
   final ArrayList<Alien> aliens;
   final ArrayList<Projectile> alienBullets;
+  final ArrayList<PowerUp> powerUps;
   final ImageIcon alienPic;
   final Scoreboard playerScore;
   boolean makeFaster = false;
@@ -34,6 +37,7 @@ public class EnemyManager
     alienPic = GameResources.icon("EnemyShip.png");
     aliens = new ArrayList<Alien>();
     alienBullets = new ArrayList<Projectile>();
+    powerUps = new ArrayList<>();
     playerScore = new Scoreboard();
   }
 
@@ -61,6 +65,7 @@ public class EnemyManager
   {
     alienBullets.clear();
     aliens.clear();
+    powerUps.clear();
   }
 
   private void gatherAlienBullets()
@@ -99,23 +104,54 @@ public class EnemyManager
       a.update();
   }
 
+  void updatePowerUps()
+  {
+    for (PowerUp powerUp : powerUps)
+      powerUp.update();
+    powerUps.removeIf(powerUp -> powerUp.isBelowScreen(sHeight));
+  }
+
   //checks to see if the players projectile hits any of the aliens.
   //if an alien is hit then it is deleted.
-  public void checkHit(Projectile b)
+  public boolean checkHit(Projectile b)
   {
     for (int i = 0; i < aliens.size(); i++)
     {
       Alien a = aliens.get(i);
       if(a.gotHit(b.getPBox()))
       {
+        int x = a.getXCoord();
+        int y = a.getYCoord();
         a.kill();
         alienBullets.remove(i);
         aliens.remove(i);
 	      playerScore.updateCurrentScore(10);
         b.setLoc(0,-15);
-        break;
+        if (ThreadLocalRandom.current().nextInt(5) == 0)
+        {
+          powerUps.add(new PowerUp(PowerUp.randomType(), x, y));
+        }
+        return true;
       }
     }
+    return false;
+  }
+
+  boolean collectPowerUps(Player player)
+  {
+    boolean collected = false;
+    Iterator<PowerUp> iterator = powerUps.iterator();
+    while (iterator.hasNext())
+    {
+      PowerUp powerUp = iterator.next();
+      if (powerUp.intersects(player.getHitbox()))
+      {
+        player.collectPowerUp(powerUp.type());
+        iterator.remove();
+        collected = true;
+      }
+    }
+    return collected;
   }
 
   public void resetScore()
@@ -123,8 +159,8 @@ public class EnemyManager
     playerScore.resetScore();
   }
 
-  public void saveScore(String name) {
-           playerScore.save(name);
+  public boolean saveScore(String name) {
+    return playerScore.save(name);
   }
 
   public long getScore()
@@ -148,7 +184,8 @@ public class EnemyManager
     {
       a.draw(g,c);
     }
-
+    for (PowerUp powerUp : powerUps)
+      powerUp.draw(g, c);
   }
 
 

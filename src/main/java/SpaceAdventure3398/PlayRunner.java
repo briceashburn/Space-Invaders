@@ -21,9 +21,14 @@ public class PlayRunner extends JPanel implements ActionListener
   final Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
   final int width = screenSize.width;
   final int height = screenSize.height;
-  private JButton back,restart;//back button to return to the menu. restart to reset the game once it's over.
+  private JButton back, pauseButton, restart;
   ImageIcon backPic, playerPic, restartPic;
-  private boolean running;
+  private final GameSessionState session = new GameSessionState();
+  private boolean newHighScore;
+  private boolean pauseKeyDown;
+  private boolean firePressed;
+  private boolean rapidFireTipShown;
+  private int rapidFireTipTicks;
   private final ScreenManager manager;
   final Background background = new Background();
 
@@ -69,6 +74,9 @@ public class PlayRunner extends JPanel implements ActionListener
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0, false), "pressed.left");
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0, false), "pressed.right");
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, false), "pressed.space");
+    im.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), "released.space");
+    im.put(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0, false), "pressed.pause");
+    im.put(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0, true), "released.pause");
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0, true), "released.left");
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0, true), "released.right");
 
@@ -78,9 +86,36 @@ public class PlayRunner extends JPanel implements ActionListener
     {
       public void actionPerformed(ActionEvent e)
       {
-        if (running && playerShip.isAlive()) {
-          playerShip.shoot();
+        firePressed = true;
+        tryShoot();
+      }
+    });
+    am.put("released.space", new AbstractAction()
+    {
+      @Override
+      public void actionPerformed(ActionEvent e)
+      {
+        firePressed = false;
+      }
+    });
+    am.put("pressed.pause", new AbstractAction()
+    {
+      @Override
+      public void actionPerformed(ActionEvent e)
+      {
+        if (!pauseKeyDown)
+        {
+          pauseKeyDown = true;
+          togglePause();
         }
+      }
+    });
+    am.put("released.pause", new AbstractAction()
+    {
+      @Override
+      public void actionPerformed(ActionEvent e)
+      {
+        pauseKeyDown = false;
       }
     });
     am.put("released.left", new MoveAction(-1, false));
@@ -93,8 +128,6 @@ public class PlayRunner extends JPanel implements ActionListener
     newStage = false;
 
     difficulty = manager.accessDifficultySetting();
-    running = false;
-
     gameLoop = new Timer(20, e -> updateGame());
     gameLoop.setInitialDelay(0);
     gameLoop.setCoalesce(true);
@@ -112,6 +145,17 @@ public class PlayRunner extends JPanel implements ActionListener
 
 		@Override
 		public void actionPerformed(ActionEvent e) {
+        if (!session.isRunning() || session.isPaused()) {
+          if (!keyDown) {
+            if (direction < 0) {
+              leftPressed = false;
+            } else {
+              rightPressed = false;
+            }
+          }
+          xDelta = 0;
+          return;
+        }
         if (direction < 0) {
           leftPressed = keyDown;
         } else {
@@ -131,6 +175,10 @@ public class PlayRunner extends JPanel implements ActionListener
     back.setBorder(BorderFactory.createEmptyBorder());
     back.addActionListener(this);
     this.add(back);
+
+    pauseButton = new JButton("Pause (P)");
+    pauseButton.addActionListener(event -> togglePause());
+    this.add(pauseButton);
 
     restart = new JButton(restartPic);
     restart.setOpaque(false);
@@ -163,9 +211,10 @@ public class PlayRunner extends JPanel implements ActionListener
     int panelHeight = getHeight() > 0 ? getHeight() : height;
     int margin = Math.max(12, Math.min(panelWidth, panelHeight) / 40);
     back.setBounds(margin, margin, backPic.getIconWidth(), backPic.getIconHeight());
+    pauseButton.setBounds(panelWidth - margin - 120, margin, 120, 36);
     restart.setBounds(
         (panelWidth - restartPic.getIconWidth()) / 2,
-        (panelHeight - restartPic.getIconHeight()) / 2,
+        panelHeight / 2 + 70,
         restartPic.getIconWidth(),
         restartPic.getIconHeight());
   }
@@ -177,20 +226,54 @@ public class PlayRunner extends JPanel implements ActionListener
       resetGame();
     }
     difficulty = manager.accessDifficultySetting();
-    running = true;
+    session.start();
+    newHighScore = false;
+    pauseKeyDown = false;
+    firePressed = false;
     leftPressed = false;
     rightPressed = false;
     xDelta = 0;
+    pauseButton.setText("Pause (P)");
+    pauseButton.setVisible(true);
     gameLoop.start();
+    manager.audio().startMusic();
   }
 
   public void stopPlay()
   {
-    running = false;
+    session.stop();
     leftPressed = false;
     rightPressed = false;
+    firePressed = false;
     xDelta = 0;
     gameLoop.stop();
+    pauseButton.setVisible(false);
+    manager.audio().stopMusic();
+  }
+
+  private void togglePause()
+  {
+    if (!session.isRunning())
+    {
+      return;
+    }
+    session.togglePause();
+    leftPressed = false;
+    rightPressed = false;
+    firePressed = false;
+    xDelta = 0;
+    pauseButton.setText(session.isPaused() ? "Resume (P)" : "Pause (P)");
+    if (session.isPaused())
+    {
+      gameLoop.stop();
+      manager.audio().stopMusic();
+    }
+    else
+    {
+      gameLoop.start();
+      manager.audio().startMusic();
+    }
+    repaint();
   }
 
   private void resetGame()
@@ -204,17 +287,25 @@ public class PlayRunner extends JPanel implements ActionListener
     xPos = width/2 - PLAYER_SIZE/2;
     restart.setVisible(false);
     nameInputted = false;
+    newHighScore = false;
+    rapidFireTipTicks = 0;
     aMan.resetScore();
   }
 
   //updates all of the gameplay parts
   private void updateGame()
   {
-    if(running)
+    if(session.isRunning() && !session.isPaused())
     {
+      if (firePressed)
+      {
+        tryShoot();
+      }
+      rapidFireTipTicks = Math.max(0, rapidFireTipTicks - 1);
       xPos = Math.max(0, Math.min(getWidth() - PLAYER_SIZE, xPos + xDelta));
       playerShip.setX(xPos);
       background.update();
+      aMan.updatePowerUps();
       if(aMan.allDead() && !newStage)
       {
         stage++;
@@ -227,17 +318,37 @@ public class PlayRunner extends JPanel implements ActionListener
       else
       {
         if(aMan.allDead())
+        {
           aMan.makeAliens(difficulty);
+          manager.audio().play(GameAudio.Effect.WAVE_START);
+        }
         newStage = false;
         stageDelay = 0;
         aMan.update();
         for(Projectile b : playerShip.getBullets())
-          aMan.checkHit(b);
+        {
+          if (aMan.checkHit(b))
+          {
+            manager.audio().play(GameAudio.Effect.ENEMY_HIT);
+          }
+        }
       }
 
       if(playerShip.isAlive())
       {
-        playerShip.checkHit(aMan.getAlienBullets());
+        if (aMan.collectPowerUps(playerShip))
+        {
+          manager.audio().play(GameAudio.Effect.POWER_UP);
+          if (!rapidFireTipShown && playerShip.hasRapidFire())
+          {
+            rapidFireTipShown = true;
+            rapidFireTipTicks = 180;
+          }
+        }
+        if (playerShip.checkHit(aMan.getAlienBullets()))
+        {
+          manager.audio().play(GameAudio.Effect.PLAYER_HIT);
+        }
         playerShip.update();
       }
       else
@@ -247,7 +358,7 @@ public class PlayRunner extends JPanel implements ActionListener
           nameInputted = true;
           String name = JOptionPane.showInputDialog("Enter Name");
           if (name == null || name.isBlank()) name = "Unknown";
-          aMan.saveScore(name);
+          newHighScore = aMan.saveScore(name);
         }
         restart.setVisible(true);
         stopPlay();
@@ -283,14 +394,98 @@ public class PlayRunner extends JPanel implements ActionListener
 		playerShip.draw(g,this);
 		g.setColor(SCORE_COLOR);
 		g.drawString("Score:  " + aMan.getScore(), 20, getHeight() - 100);
+    drawPowerUpStatus(g);
 
-    if(newStage)
+    if (session.isPaused())
+    {
+      drawOverlay(g, "PAUSED", "Press P or select Resume to continue");
+    }
+    else if (!playerShip.isAlive())
+    {
+      drawOverlay(g, "GAME OVER",
+          "Wave reached: " + stage + "    Score: " + aMan.getScore()
+              + (newHighScore ? "    NEW HIGH SCORE!" : ""));
+    }
+
+    if(newStage && !session.isPaused() && playerShip.isAlive())
     {
       g.setColor(Color.yellow);
       g.setFont(STAGE_FONT);
       g.drawString("Stage: " + stage,getWidth()/2-100,getHeight()/2);
     }
+    if (rapidFireTipTicks > 0 && playerShip.isAlive() && !session.isPaused())
+    {
+      drawRapidFireTip(g);
+    }
+  }
 
-	}
+  private void tryShoot()
+  {
+    if (session.isRunning() && !session.isPaused() && playerShip.isAlive() && playerShip.shoot())
+    {
+      manager.audio().play(GameAudio.Effect.SHOT);
+    }
+  }
+
+  private void drawPowerUpStatus(Graphics g)
+  {
+    int margin = Math.max(12, Math.min(getWidth(), getHeight()) / 40);
+    int barWidth = 180;
+    int x = getWidth() - margin - barWidth;
+    int y = margin + 46;
+    if (playerShip.hasRapidFire())
+    {
+      drawPowerUpBar(g, x, y, "RAPID FIRE", playerShip.getRapidFireTicks(), Color.YELLOW);
+      y += 42;
+    }
+    if (playerShip.hasShield())
+    {
+      drawPowerUpBar(g, x, y, "SHIELD", playerShip.getShieldTicks(), Color.CYAN);
+    }
+  }
+
+  private void drawPowerUpBar(Graphics g, int x, int y, String label, int remainingTicks, Color color)
+  {
+    g.setColor(new Color(0, 0, 0, 170));
+    g.fillRoundRect(x - 8, y - 4, 196, 38, 8, 8);
+    g.setColor(Color.WHITE);
+    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+    int seconds = (int) Math.ceil(remainingTicks / 50.0);
+    g.drawString(label + "  " + seconds + "s", x, y + 10);
+    g.setColor(Color.DARK_GRAY);
+    g.fillRect(x, y + 16, 180, 10);
+    int fillWidth = (int) (180.0 * remainingTicks / Player.POWER_UP_DURATION_TICKS);
+    g.setColor(color);
+    g.fillRect(x, y + 16, fillWidth, 10);
+    g.setColor(Color.WHITE);
+    g.drawRect(x, y + 16, 180, 10);
+  }
+
+  private void drawRapidFireTip(Graphics g)
+  {
+    String message = "RAPID FIRE ACTIVE  -  Hold SPACE to fire quickly";
+    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+    FontMetrics metrics = g.getFontMetrics();
+    int width = Math.min(getWidth() - 40, metrics.stringWidth(message) + 32);
+    int x = (getWidth() - width) / 2;
+    int y = Math.max(70, getHeight() / 8);
+    g.setColor(new Color(0, 0, 0, 190));
+    g.fillRoundRect(x, y, width, 44, 12, 12);
+    g.setColor(Color.WHITE);
+    g.drawString(message, (getWidth() - metrics.stringWidth(message)) / 2, y + 29);
+  }
+
+  private void drawOverlay(Graphics g, String title, String detail)
+  {
+    g.setColor(new Color(0, 0, 0, 180));
+    g.fillRect(0, 0, getWidth(), getHeight());
+    g.setColor(Color.WHITE);
+    g.setFont(STAGE_FONT);
+    FontMetrics titleMetrics = g.getFontMetrics();
+    g.drawString(title, (getWidth() - titleMetrics.stringWidth(title)) / 2, getHeight() / 2 - 30);
+    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+    FontMetrics detailMetrics = g.getFontMetrics();
+    g.drawString(detail, (getWidth() - detailMetrics.stringWidth(detail)) / 2, getHeight() / 2 + 15);
+  }
 
 }

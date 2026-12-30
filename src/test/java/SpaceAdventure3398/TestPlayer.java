@@ -33,10 +33,47 @@ public class TestPlayer {
 
     @Test
     void shoot_allowsMultipleBulletsInFlight() {
-        player.shoot();
-        player.shoot();
-        player.shoot();
+        assertTrue(player.shoot());
+        for (int i = 0; i < 9; i++) {
+            player.update();
+        }
+        assertTrue(player.shoot());
+        for (int i = 0; i < 9; i++) {
+            player.update();
+        }
+        assertTrue(player.shoot());
         assertEquals(3, player.getBullets().size());
+    }
+
+    @Test
+    void shootingIsRateLimitedAndRapidFireShortensTheCooldown() {
+        assertTrue(player.shoot());
+        assertFalse(player.shoot());
+
+        player.collectPowerUp(PowerUp.Type.RAPID_FIRE);
+        for (int i = 0; i < 9; i++) {
+            player.update();
+        }
+        assertTrue(player.shoot());
+        for (int i = 0; i < 3; i++) {
+            player.update();
+        }
+
+        assertTrue(player.shoot());
+    }
+
+    @Test
+    void timedPowerUpsExposeRemainingDurationForStatusBars() {
+        player.collectPowerUp(PowerUp.Type.RAPID_FIRE);
+        player.collectPowerUp(PowerUp.Type.SHIELD);
+
+        assertEquals(Player.POWER_UP_DURATION_TICKS, player.getRapidFireTicks());
+        assertEquals(Player.POWER_UP_DURATION_TICKS, player.getShieldTicks());
+
+        player.update();
+
+        assertEquals(Player.POWER_UP_DURATION_TICKS - 1, player.getRapidFireTicks());
+        assertEquals(Player.POWER_UP_DURATION_TICKS - 1, player.getShieldTicks());
     }
 
     @Test
@@ -68,6 +105,38 @@ public class TestPlayer {
         player.update();
 
         assertFalse(player.isAlive());
+    }
+
+    @Test
+    void shieldAbsorbsHitsUntilItsDurationExpires() {
+        player.collectPowerUp(PowerUp.Type.SHIELD);
+        Projectile firstHit = new Projectile(1);
+        firstHit.setLoc(400, 600);
+
+        assertTrue(player.checkHit(new ArrayList<>(java.util.List.of(firstHit))));
+        assertEquals(100, player.getHealth());
+
+        for (int i = 0; i < 500; i++) {
+            player.update();
+        }
+        Projectile laterHit = new Projectile(1);
+        laterHit.setLoc(400, 600);
+        player.checkHit(new ArrayList<>(java.util.List.of(laterHit)));
+
+        assertEquals(90, player.getHealth());
+    }
+
+    @Test
+    void healthPowerUpRestoresHealthButNeverExceedsMaximum() {
+        Projectile hit = new Projectile(1);
+        hit.setLoc(400, 600);
+        player.checkHit(new ArrayList<>(java.util.List.of(hit)));
+        assertEquals(90, player.getHealth());
+
+        player.collectPowerUp(PowerUp.Type.HEALTH);
+        player.collectPowerUp(PowerUp.Type.HEALTH);
+
+        assertEquals(100, player.getHealth());
     }
 
     @Test

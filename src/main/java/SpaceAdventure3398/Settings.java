@@ -21,9 +21,12 @@ public class Settings extends JPanel implements ActionListener, ItemListener
 
   private JSlider diff; //difficulty setting
   private final JCheckBox fullscreen = new JCheckBox();
+  private final JCheckBox soundEffects = new JCheckBox();
+  private final JCheckBox music = new JCheckBox();
+  private JSlider volume;
 
 
-  public Settings(ScreenManager manager)
+  public Settings(ScreenManager manager, GameSettings settings)
   {
     this.manager = manager;
     backPic = GameResources.icon("Back.png");
@@ -31,8 +34,11 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     panelTitle = GameResources.image("Settings_title.png");
     setLayout(new BorderLayout());
 
+    fullscreen.setSelected(settings.fullScreen());
+    soundEffects.setSelected(settings.soundEffects());
+    music.setSelected(settings.music());
     setButton();
-    setElements();
+    setElements(settings);
   }
 
   //sets the back button
@@ -49,9 +55,9 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     add(topBar, BorderLayout.NORTH);
   }
 
-  private void setElements()
+  private void setElements(GameSettings settings)
   {
-	  diff = new JSlider(JSlider.HORIZONTAL, 0, 20, 10);
+	  diff = new JSlider(JSlider.HORIZONTAL, 0, 20, settings.difficulty());
 	  diff.setFont(new Font( "Courier", Font.BOLD, 15 ));
     diff.setMajorTickSpacing(5);
     diff.setMinorTickSpacing(1);
@@ -62,6 +68,13 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     diff.setAutoscrolls(true);
     diff.setOpaque(false);
     diff.setPreferredSize(new Dimension(200,50));
+    diff.addChangeListener(event ->
+    {
+      if (!diff.getValueIsAdjusting())
+      {
+        persistSettings();
+      }
+    });
 
 	  JLabel label;
 	  Hashtable<Integer, JComponent> table = new Hashtable<Integer, JComponent>();
@@ -82,9 +95,24 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     table.put(20, label);
 	  diff.setLabelTable(table);
 
-    fullscreen.setSelected(true); // game launches in fullscreen by default
     fullscreen.setOpaque(false);
     fullscreen.addItemListener(this);
+    soundEffects.setOpaque(false);
+    soundEffects.addItemListener(this);
+    music.setOpaque(false);
+    music.addItemListener(this);
+    volume = new JSlider(0, 100, settings.volume());
+    volume.setMajorTickSpacing(25);
+    volume.setPaintTicks(true);
+    volume.setPaintLabels(true);
+    volume.setOpaque(false);
+    volume.addChangeListener(event ->
+    {
+      if (!volume.getValueIsAdjusting())
+      {
+        persistSettings();
+      }
+    });
 
     JPanel controls = new JPanel(new GridBagLayout());
     controls.setOpaque(false);
@@ -111,13 +139,55 @@ public class Settings extends JPanel implements ActionListener, ItemListener
     controls.add(fullscreenLabel, constraints);
     constraints.gridx = 1;
     controls.add(fullscreen, constraints);
+    addSettingRow(controls, constraints, 2, "Sound Effects:", soundEffects);
+    addSettingRow(controls, constraints, 3, "Music:", music);
+    constraints.gridy = 4;
+    constraints.gridx = 0;
+    constraints.fill = GridBagConstraints.NONE;
+    constraints.weightx = 0;
+    JLabel volumeLabel = createSettingLabel("Volume:");
+    controls.add(volumeLabel, constraints);
+    constraints.gridx = 1;
+    constraints.fill = GridBagConstraints.HORIZONTAL;
+    constraints.weightx = 1;
+    controls.add(volume, constraints);
     add(controls, BorderLayout.CENTER);
 
+  }
+
+  private static void addSettingRow(JPanel panel, GridBagConstraints constraints,
+      int row, String text, JComponent control)
+  {
+    constraints.gridy = row;
+    constraints.gridx = 0;
+    constraints.fill = GridBagConstraints.NONE;
+    constraints.weightx = 0;
+    panel.add(createSettingLabel(text), constraints);
+    constraints.gridx = 1;
+    panel.add(control, constraints);
+  }
+
+  private static JLabel createSettingLabel(String text)
+  {
+    JLabel label = new JLabel(text);
+    label.setForeground(new Color(51, 150, 255));
+    label.setFont(new Font("Courier", Font.BOLD, 30));
+    return label;
   }
 
   void setFullScreenSelected(boolean selected)
   {
     fullscreen.setSelected(selected);
+  }
+
+  private void persistSettings()
+  {
+    manager.updateGameSettings(new GameSettings(
+        diff.getValue(),
+        fullscreen.isSelected(),
+        soundEffects.isSelected(),
+        music.isSelected(),
+        volume.getValue()));
   }
 
   public int getDifficulty()
@@ -127,12 +197,16 @@ public class Settings extends JPanel implements ActionListener, ItemListener
 
   public void itemStateChanged(ItemEvent e)
   {
-    if(e.getSource() == fullscreen) {
+    if (e.getSource() == fullscreen) {
       boolean wantsFullScreen = (e.getStateChange() == ItemEvent.SELECTED);
       if (wantsFullScreen && !manager.isFullScreen())
         manager.makeFullScreen();
       else if (!wantsFullScreen && manager.isFullScreen())
         manager.stopFullScreen();
+    }
+    if (e.getSource() == fullscreen || e.getSource() == soundEffects || e.getSource() == music)
+    {
+      persistSettings();
     }
   }
 

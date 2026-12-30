@@ -100,11 +100,26 @@ public class TestEnemyManager {
         Projectile projectile = new Projectile(2);
         projectile.setLoc(alien.getXCoord(), alien.getYCoord());
 
-        manager.checkHit(projectile);
+        assertTrue(manager.checkHit(projectile));
 
         assertEquals(29, manager.aliens.size());
         assertEquals(29, manager.getAlienBullets().size());
         assertEquals(10, manager.getScore());
+    }
+
+    @Test
+    void collectedPowerUpAppliesItsEffectAndIsRemoved()
+    {
+        Player player = new Player(100, 100);
+        Projectile hit = new Projectile(1);
+        hit.setLoc(100, 100);
+        player.checkHit(new java.util.ArrayList<>(java.util.List.of(hit)));
+        manager.powerUps.add(new PowerUp(PowerUp.Type.HEALTH, 100, 100));
+
+        assertTrue(manager.collectPowerUps(player));
+
+        assertEquals(100, player.getHealth());
+        assertTrue(manager.powerUps.isEmpty());
     }
 
     @Test

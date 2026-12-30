@@ -180,13 +180,14 @@ public class Scoreboard
 		return topScores.get(position).name();
 	}
 
-	public void save(String name)
+	public boolean save(String name)
 	{
 		if (!readFile())
 		{
-			return;
+			return false;
 		}
-		if (currentScore > topScores.get(MAX_SCORES - 1).score())
+		boolean newHighScore = currentScore > topScores.get(MAX_SCORES - 1).score();
+		if (newHighScore)
 		{
 			topScores.remove(MAX_SCORES - 1);
 			topScores.add(new ScoreLine(currentScore, normalizeName(name)));
@@ -204,10 +205,12 @@ public class Scoreboard
 				Files.createDirectories(parent);
 			}
 			Files.write(filePath, lines, StandardCharsets.UTF_8);
+			return newHighScore;
 		}
 		catch (IOException e)
 		{
 			System.err.printf("Unable to save scores to %s: %s%n", filePath, e.getMessage());
+			return false;
 		}
 	}
 
