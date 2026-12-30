@@ -25,12 +25,15 @@ jobs:
           - platform: Windows
             runner: windows-latest
             package-type: msi
+            icon: packaging/icons/space-adventure.ico
           - platform: macOS
             runner: macos-latest
             package-type: dmg
+            icon: packaging/icons/space-adventure.icns
           - platform: Linux
             runner: ubuntu-latest
             package-type: deb
+            icon: src/main/resources/images/GameIcon.png
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +61,7 @@ jobs:
         shell: bash
         env:
           APP_VERSION: ${{ inputs.release_version || github.ref_name }}
+          APP_ICON: ${{ matrix.icon }}
           PACKAGE_TYPE: ${{ matrix.package-type }}
         run: |
           version="${APP_VERSION#v}"
@@ -67,6 +71,7 @@ jobs:
             --name "Space Adventure 3398" \
             --app-version "$version" \
             --vendor "Space Adventure 3398 contributors" \
+            --icon "$APP_ICON" \
             --input build/libs \
             --main-jar "space-adventure-3398-${version}.jar" \
             --main-class SpaceAdventure3398.GameRunner \

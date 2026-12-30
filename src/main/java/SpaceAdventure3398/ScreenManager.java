@@ -50,6 +50,7 @@ public class ScreenManager
     cl.show(container, "1");
 
 		frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    frame.setIconImage(GameResources.image("GameIcon.png"));
     frame.addWindowListener(new WindowAdapter()
     {
       @Override
