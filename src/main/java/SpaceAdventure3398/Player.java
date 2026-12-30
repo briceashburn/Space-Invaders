@@ -4,7 +4,7 @@ import java.awt.*;
 import javax.swing.*;
 import java.util.*;
 
-public class Player extends Rectangle
+public class Player
 {
   private static final int SPRITE_SIZE = 50;
   private static final Font HEALTH_FONT = new Font("Courier", Font.BOLD, 25);
@@ -22,7 +22,7 @@ public class Player extends Rectangle
   final int height = screenSize.height;
   ImageIcon picture;
   boolean alive;
-  int locX, locY, speed, myWidth, myHeight;
+  int locX, locY;
   ArrayList<Projectile> bullets;
   private int health;
   private final Rectangle hitbox;
@@ -31,7 +31,6 @@ public class Player extends Rectangle
   {
     locX = x;
     locY = y;
-    speed = 0;
     bullets = new ArrayList<Projectile>();
     alive = true;
     health = 100;
@@ -58,6 +57,7 @@ public class Player extends Rectangle
     hitbox.setLocation(locX, locY);
     health = 100;
     alive = true;
+    bullets.clear();
   }
 
   public void shoot()
@@ -70,7 +70,6 @@ public class Player extends Rectangle
 
   public void update()
   {
-    locX += speed;
     hitbox.setLocation(locX, locY);
     bullets.forEach(Projectile::update);
     bullets.removeIf(Projectile::hitBound);
@@ -91,11 +90,6 @@ public class Player extends Rectangle
         health -= p.getDamage();
       }
     }
-  }
-
-  public void setSpeed(int s)
-  {
-    speed = s;
   }
 
   public void setX(int x)
@@ -131,7 +125,7 @@ public class Player extends Rectangle
       else
       {
         g.setColor(Color.blue);
-        g.fillRect(x,y,SPRITE_SIZE,SPRITE_SIZE);
+        g.fillRect(locX, locY, SPRITE_SIZE, SPRITE_SIZE);
       }
     }
     else

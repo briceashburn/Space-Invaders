@@ -2,7 +2,7 @@ package SpaceAdventure3398;
 
 import java.awt.*;
 
-public class Projectile extends Rectangle
+public class Projectile
 {
   private static Dimension getScreenSizeSafe() {
     try {
@@ -13,11 +13,9 @@ public class Projectile extends Rectangle
   }
 
   final Dimension screenSize = getScreenSizeSafe();
-  final int ScreenWidth = screenSize.width;
   final int ScreenHeight = screenSize.height;
   int locx, locy;
-  final int myWidth, myHeight, speed, owner;//1 = alien, 2 = player
-  int damage;
+  final int myWidth, myHeight, speed, owner, damage;//1 = alien, 2 = player
   final Rectangle pBox;
 
   //pass either a 1 or 2 to the class to control the direction that the bullet travels in
@@ -59,11 +57,6 @@ public class Projectile extends Rectangle
     return false;
   }
 
-  public void setDamage(int d)
-  {
-    damage = d;
-  }
-
   public int getDamage()
   {
     return damage;
@@ -79,12 +72,6 @@ public class Projectile extends Rectangle
   {
  	  return locy;
   }
-
-  public int getXCoord()
-  {
-    return locx;
-  }
-
 
   public void draw(Graphics g, Component c)
 	{

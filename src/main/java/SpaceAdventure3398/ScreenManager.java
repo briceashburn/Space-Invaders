@@ -109,6 +109,7 @@ public class ScreenManager
     frame.setBounds(gd.getDefaultConfiguration().getBounds());
     frame.setVisible(true);
     isFullScreen = true;
+    setDisp.setFullScreenSelected(true);
     frame.validate();
     frame.repaint();
   }
@@ -122,6 +123,7 @@ public class ScreenManager
     frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
     frame.setVisible(true);
     isFullScreen = false;
+    setDisp.setFullScreenSelected(false);
   }
 
   public boolean isFullScreen()

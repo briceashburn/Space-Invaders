@@ -12,7 +12,7 @@ package SpaceAdventure3398;
 
 import java.awt.*;
 
-public class Stars extends Rectangle implements SpaceBodies
+public class Stars implements SpaceBodies
 {
 	
 	//x,y location. speed. size. background width and height

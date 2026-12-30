@@ -10,34 +10,22 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import javax.swing.*;
-import javax.imageio.ImageIO;
 
 public class About extends JPanel implements ActionListener
 {
-  final Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-  final int width = screenSize.width;
-  final int height = screenSize.height;
-  private BufferedImage background,panelTitle;
+  private final BufferedImage background;
+  private final BufferedImage panelTitle;
   private final ScreenManager manager;
   private JButton back;//back button
-  ImageIcon backPic;
+  private final ImageIcon backPic;
 
   public About(ScreenManager manager)
   {
     this.manager = manager;
-    backPic = new ImageIcon(getClass().getResource("/images/Back.png"));
-
-    //tries to get the images
-    try
-    {
-      background = ImageIO.read(getClass().getResource("/images/stillBackground.png"));
-      panelTitle = ImageIO.read(getClass().getResource("/images/About_title.png"));
-    }
-    catch(Exception e)
-    {
-      System.out.println("image not pulled");
-    }
-    this.setLayout(null);
+    backPic = GameResources.icon("Back.png");
+    background = GameResources.image("stillBackground.png");
+    panelTitle = GameResources.image("About_title.png");
+    setLayout(new BorderLayout());
     setButton();
   }
 
@@ -45,12 +33,14 @@ public class About extends JPanel implements ActionListener
   private void setButton()
   {
     back = new JButton(backPic);
-    back.setBounds(30,40,80,30);
     back.setOpaque(false);
     back.setContentAreaFilled(false);
     back.setBorder(BorderFactory.createEmptyBorder());
     back.addActionListener(this);
-    this.add(back);
+    JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 20, 20));
+    topBar.setOpaque(false);
+    topBar.add(back);
+    add(topBar, BorderLayout.NORTH);
   }
 
   //makes the back button return to the menu
@@ -63,42 +53,37 @@ public class About extends JPanel implements ActionListener
   @Override
   public void paintComponent(Graphics g)
   {
-    try
+    super.paintComponent(g);
+    int width = getWidth();
+    int height = getHeight();
+    g.drawImage(background, 0, 0, width, height, this);
+    g.drawImage(panelTitle, (width - panelTitle.getWidth()) / 2, 10, this);
+    int fontSize = Math.max(12, Math.min(30, Math.min(width / 30, height / 24)));
+    g.setFont(new Font(Font.MONOSPACED, Font.BOLD, fontSize));
+    g.setColor(new Color(51, 150, 255));
+    int lineHeight = g.getFontMetrics().getHeight() + 6;
+    int y = Math.max(lineHeight * 2, height / 4);
+    String[] lines = {
+      "Purpose:",
+      "This game is a class project for",
+      "CS 3398 Software Engineering at",
+      "Texas State University, Fall 2020.",
+      "",
+      "Authors:",
+      "- Lucas Anesti",
+      "- Brice Ashburn",
+      "- Tanner Coker",
+      "- Erik Cortez",
+      "- Eric Figueroa"
+    };
+    for (String line : lines)
     {
-      g.drawImage(background,0,0,width,height,this);
-    }
-    catch(Exception e)
-    {
-      g.setColor(Color.black);
-      g.fillRect(0,0,width,height);
-    }
-    try
-    {
-      g.drawImage(panelTitle,width/2-panelTitle.getWidth()/2,10,this);
-      g.setFont(new Font( "Courier", Font.BOLD, 30 ));
-	  g.setColor( new Color(51, 150, 255) );
-
-	  int x = 260; // width/2 - stringWidth/2; 
-	  int y = 200;
-
-      g.drawString("Purpose:", x, y );	
-      g.drawString(" This game is written for a class project in the ", x, y + 30 );	
-      g.drawString(" CS 3398 Software Engineering class at Texas State", x, y + 60 );
-      g.drawString(" University during Fall 2020.", x, y + 90 );		
-      g.drawString("", x, y + 120 );	
-
-	  y = 400;
-      g.drawString("Authors:", x, y );	
-      g.drawString(" - Lucas Anesti", x, y + 30);	
-      g.drawString(" - Brice Ashburn", x, y + 60);	
-      g.drawString(" - Tanner Coker", x, y + 90);	
-      g.drawString(" - Erik Cortez", x, y + 120);	
-      g.drawString(" - Eric Figueroa", x, y + 150);	
-
-    }
-    catch(Exception e)
-    {
-      g.drawString("About",width/2,10);
+      if (!line.isEmpty())
+      {
+        int x = Math.max(8, (width - g.getFontMetrics().stringWidth(line)) / 2);
+        g.drawString(line, x, y);
+      }
+      y += lineHeight;
     }
   }
 }

@@ -2,7 +2,6 @@ package SpaceAdventure3398;
 
 import java.util.ArrayList;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -57,13 +56,6 @@ public class TestPlayer {
     }
 
     @Test
-    void setSpeed_changesHorizontalMovement() {
-        player.setSpeed(5);
-        // Update should not throw
-        assertDoesNotThrow(() -> player.update());
-    }
-
-    @Test
     void checkHit_depletesHealthAfterTenHits() {
         ArrayList<Projectile> incoming = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -97,6 +89,16 @@ public class TestPlayer {
 
         player.revive();
         assertTrue(player.isAlive());
+    }
+
+    @Test
+    void revive_clearsProjectilesFromPreviousLife() {
+        player.shoot();
+        player.kill();
+
+        player.revive();
+
+        assertTrue(player.getBullets().isEmpty());
     }
 
     @Test

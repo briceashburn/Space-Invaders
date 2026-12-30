@@ -13,7 +13,7 @@ package SpaceAdventure3398;
 
 import java.awt.*;
 
-public class Planets extends Rectangle implements SpaceBodies
+public class Planets implements SpaceBodies
 {
 	private static final Color PLANET_COLOR = new Color(0, 153, 0);
 

@@ -8,25 +8,18 @@
 
 package SpaceAdventure3398;
 
-import javax.swing.*;
-import java.util.*;
 import java.awt.*;
+import java.util.ArrayList;
 
-public class Background extends JPanel
+public class Background
 {
-	private final int width;
-	private final int height;
-	private final ArrayList<SpaceBodies> bodies = new ArrayList<SpaceBodies>();
+	private final ArrayList<SpaceBodies> bodies = new ArrayList<>();
 
 
 	//adds stars and planets to an arraylist of type SpaceBodies
 	//also makes a UpdateThread that will call Update()
 	public Background()
 	{
-		Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-		width = screen.width;
-		height = screen.height;
-
 		//changes the amount of stars
 		for(int i=0;i<500;i++)
 		{
@@ -63,13 +56,10 @@ public class Background extends JPanel
 		}
 	}
 
-	//paints the black background and all of the stars and planets
-	@Override
-	public void paintComponent(Graphics g)
+	public void draw(Graphics g, int width, int height)
 	{
-		super.paintComponent(g);
 		g.setColor(Color.black);
-		g.fillRect(0, 0, getWidth(), getHeight());
+		g.fillRect(0, 0, width, height);
 
 		for(SpaceBodies sb : bodies)
 		{

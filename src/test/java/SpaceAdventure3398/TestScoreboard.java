@@ -2,7 +2,9 @@ package SpaceAdventure3398;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -88,6 +90,7 @@ class TestScoreboard {
                 50\tCarol
                 not-a-score\tBob
                 100\tAlice Smith
+                -10\tNegative
                 just-one-field
                 """);
 
@@ -100,6 +103,22 @@ class TestScoreboard {
     }
 
     @Test
+    void readFailurePreservesScoresAndPreventsSaveFromReplacingTheFile() throws Exception {
+        Path scoreFile = tempDir.resolve("scores.txt");
+        Files.writeString(scoreFile, "100\tAlice\n");
+        Scoreboard reader = new Scoreboard(scoreFile);
+        Files.delete(scoreFile);
+        Files.createDirectory(scoreFile);
+
+        assertFalse(reader.readFile());
+        assertEquals(100, reader.getScoreAt(0));
+        reader.updateCurrentScore(1000);
+        reader.save("Bob");
+
+        assertTrue(Files.isDirectory(scoreFile));
+    }
+
+    @Test
     void missingScoreFileStartsWithPlaceholderEntries() {
         assertEquals("------", scoreboard.getNameAt(0));
         assertEquals(0, scoreboard.getScoreAt(0));
@@ -108,5 +127,27 @@ class TestScoreboard {
     @Test
     void getScoresReturnsNonNullText() {
         assertNotNull(scoreboard.getScores());
+    }
+
+    @Test
+    void defaultScoreFileIsStoredOutsideTheLaunchDirectory() {
+        assertEquals(
+                Path.of(System.getProperty("user.home"), ".space-adventure-3398", "topScores.txt"),
+                Scoreboard.defaultScoreFile());
+    }
+
+    @Test
+    void migrateLegacyScoreFileCopiesExistingScoresWithoutOverwritingDestination() throws Exception {
+        Path legacy = tempDir.resolve("topScores.txt");
+        Path destination = tempDir.resolve("user-data").resolve("topScores.txt");
+        Files.writeString(legacy, "500\tPlayer\n");
+
+        Scoreboard.migrateLegacyScoreFile(legacy, destination);
+        assertEquals("500\tPlayer\n", Files.readString(destination));
+
+        Files.writeString(destination, "900\tNew Player\n");
+        Scoreboard.migrateLegacyScoreFile(legacy, destination);
+
+        assertEquals("900\tNew Player\n", Files.readString(destination));
     }
 }

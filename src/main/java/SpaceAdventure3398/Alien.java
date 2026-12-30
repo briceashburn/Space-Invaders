@@ -12,7 +12,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class Alien extends Rectangle
+public class Alien
 {
   private static Dimension getScreenSizeSafe() {
     try {
@@ -51,11 +51,6 @@ public class Alien extends Rectangle
 	//movement = new AlienMovementFast();
   }
 
-  public void setPicture(ImageIcon p)
-	{
-		picture = p;
-	}
-
 	public void setMovement(AlienMovementType newMovement)
 	{
 		movement = newMovement;
@@ -73,7 +68,10 @@ public class Alien extends Rectangle
 	// check if the ship has reached end of screen left or right
 	boolean reachedScreenBounds()
 	{
-		return (locX > screenWidth-picture.getIconWidth() || locX < 0 );  //explain
+		int nextX = locX + movement.move(speedX, direction);
+		return direction > 0
+			? nextX + al.width > screenWidth
+			: direction < 0 && nextX < 0;
 	}
 
 	void reverseDirection()
@@ -143,7 +141,7 @@ public class Alien extends Rectangle
 			else
 			{
 				g.setColor(Color.BLUE);
-				g.fillRect(x,y,width,height);
+				g.fillRect(locX, locY, 50, 50);
 			}
 		}
 	}

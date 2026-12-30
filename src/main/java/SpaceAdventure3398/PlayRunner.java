@@ -22,7 +22,7 @@ public class PlayRunner extends JPanel implements ActionListener
   final int width = screenSize.width;
   final int height = screenSize.height;
   private JButton back,restart;//back button to return to the menu. restart to reset the game once it's over.
-  ImageIcon backPic, playerPic, alienPic,restartPic;
+  ImageIcon backPic, playerPic, restartPic;
   private boolean running;
   private final ScreenManager manager;
   final Background background = new Background();
@@ -46,13 +46,12 @@ public class PlayRunner extends JPanel implements ActionListener
   public PlayRunner(ScreenManager manager)
   {
     this.manager = manager;
-    backPic = new ImageIcon(getClass().getResource("/images/Back.png"));
-    restartPic = new ImageIcon(getClass().getResource("/images/Restart.png"));
-    playerPic = new ImageIcon(getClass().getResource("/images/PlayerShip.png"));
+    backPic = GameResources.icon("Back.png");
+    restartPic = GameResources.icon("Restart.png");
+    playerPic = GameResources.icon("PlayerShip.png");
 
     this.setLayout(null);
 
-    this.add(background);//adds the animated background to game panel
     background.giveFrameWidth(width);
     setButton();//adds the back button
 
@@ -127,7 +126,6 @@ public class PlayRunner extends JPanel implements ActionListener
   private void setButton()
   {
     back = new JButton(backPic);
-    back.setBounds(30,40,80,30);
     back.setOpaque(false);
     back.setContentAreaFilled(false);
     back.setBorder(BorderFactory.createEmptyBorder());
@@ -135,7 +133,6 @@ public class PlayRunner extends JPanel implements ActionListener
     this.add(back);
 
     restart = new JButton(restartPic);
-    restart.setBounds(width/2-restartPic.getIconWidth()/2, height/2, 360,60);
     restart.setOpaque(false);
     restart.setContentAreaFilled(false);
     restart.setBorder(BorderFactory.createEmptyBorder());
@@ -149,6 +146,28 @@ public class PlayRunner extends JPanel implements ActionListener
     });
     restart.setVisible(false);
     this.add(restart);
+    addComponentListener(new ComponentAdapter()
+    {
+      @Override
+      public void componentResized(ComponentEvent e)
+      {
+        layoutControls();
+      }
+    });
+    layoutControls();
+  }
+
+  private void layoutControls()
+  {
+    int panelWidth = getWidth() > 0 ? getWidth() : width;
+    int panelHeight = getHeight() > 0 ? getHeight() : height;
+    int margin = Math.max(12, Math.min(panelWidth, panelHeight) / 40);
+    back.setBounds(margin, margin, backPic.getIconWidth(), backPic.getIconHeight());
+    restart.setBounds(
+        (panelWidth - restartPic.getIconWidth()) / 2,
+        (panelHeight - restartPic.getIconHeight()) / 2,
+        restartPic.getIconWidth(),
+        restartPic.getIconHeight());
   }
 
   //starts gameplay updates
@@ -257,21 +276,19 @@ public class PlayRunner extends JPanel implements ActionListener
 		super.paintComponent(g);
 
 		g.setColor(Color.black);
-		g.fillRect(0,0,width,height);
-		background.paintComponent(g);
+		g.fillRect(0, 0, getWidth(), getHeight());
+		background.draw(g, getWidth(), getHeight());
     aMan.draw(g,this);
 
 		playerShip.draw(g,this);
-		//playerShip.bullet.draw(g,this);
 		g.setColor(SCORE_COLOR);
-		//g.drawString("Score:  ", 20, height -100);
-		g.drawString("Score:  " + aMan.getScore(), 20, height -100);
+		g.drawString("Score:  " + aMan.getScore(), 20, getHeight() - 100);
 
     if(newStage)
     {
       g.setColor(Color.yellow);
       g.setFont(STAGE_FONT);
-      g.drawString("Stage: " + stage,width/2-100,height/2);
+      g.drawString("Stage: " + stage,getWidth()/2-100,getHeight()/2);
     }
 
 	}

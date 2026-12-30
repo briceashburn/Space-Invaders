@@ -26,6 +26,9 @@ On Windows, use `gradlew.bat run`.
 ```
 
 The application entry point is `SpaceAdventure3398.GameRunner`.
+High scores are stored in `.space-adventure-3398/topScores.txt` under your home directory,
+independent of the directory used to launch the game. Existing `topScores.txt` files in
+the launch directory are copied there the first time, without changing the original file.
 
 ## Controls
 

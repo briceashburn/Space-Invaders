@@ -2,8 +2,11 @@ package SpaceAdventure3398;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.awt.image.BufferedImage;
+import javax.swing.ImageIcon;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +51,46 @@ public class TestEnemyManager {
         // difficulty 0 → 30 + 0 = 30 aliens
         assertFalse(manager.allDead());
         assertEquals(30, manager.getAlienBullets().size());
+    }
+
+    @Test
+    void alienReversingAtRightEdgeDoesNotImmediatelyReverseAgain() {
+        ImageIcon sprite = new ImageIcon(new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB));
+        Alien alien = new Alien(manager.sWidth - 55, 10, sprite);
+
+        assertTrue(alien.reachedScreenBounds());
+
+        alien.reverseDirection();
+
+        assertFalse(alien.reachedScreenBounds());
+    }
+
+    @Test
+    void alienReversingAtLeftEdgeDoesNotImmediatelyReverseAgain() {
+        ImageIcon sprite = new ImageIcon(new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB));
+        Alien alien = new Alien(-5, 10, sprite);
+        alien.reverseDirection();
+
+        assertTrue(alien.reachedScreenBounds());
+
+        alien.reverseDirection();
+
+        assertFalse(alien.reachedScreenBounds());
+    }
+
+    @Test
+    void eachWaveCanAccelerateWhenFewerThanFiveAliensRemain() {
+        manager.makeAliens(0);
+        manager.aliens.subList(4, manager.aliens.size()).clear();
+        manager.update();
+        assertInstanceOf(AlienMovementFast.class, manager.aliens.get(0).movement);
+
+        manager.killAllAliens();
+        manager.makeAliens(0);
+        manager.aliens.subList(4, manager.aliens.size()).clear();
+        manager.update();
+
+        assertInstanceOf(AlienMovementFast.class, manager.aliens.get(0).movement);
     }
 
     @Test

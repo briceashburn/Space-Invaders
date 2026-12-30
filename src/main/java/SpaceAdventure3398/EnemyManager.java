@@ -22,7 +22,6 @@ public class EnemyManager
 
   final Dimension screenSize = getScreenSizeSafe();
   final int sWidth = screenSize.width;
-  final int sHeight = screenSize.height;
   final ArrayList<Alien> aliens;
   final ArrayList<Projectile> alienBullets;
   final ImageIcon alienPic;
@@ -32,7 +31,7 @@ public class EnemyManager
   //constructor
   public EnemyManager()
   {
-    alienPic = new ImageIcon(getClass().getResource("/images/EnemyShip.png"));
+    alienPic = GameResources.icon("EnemyShip.png");
     aliens = new ArrayList<Alien>();
     alienBullets = new ArrayList<Projectile>();
     playerScore = new Scoreboard();
@@ -41,6 +40,7 @@ public class EnemyManager
   //fills an arraylist full of abstract aliens and puts them in a row format.
   public void makeAliens(int difficulty)
   {
+    makeFaster = false;
     int rowX = sWidth/4;//x value to place the aliens
     int rowY = 15; //height to place the aliens on the same Y-coord on the same row
     for(int i = 0;i<30 + difficulty;i++)//produces x aliens
@@ -70,11 +70,6 @@ public class EnemyManager
   }
 
   //can be used to determine if there are anymore aliens
-  public boolean noAliens()
-  {
-    return aliens.isEmpty();
-  }
-
   //determine if any of the aliens has reached either the left or right side of the screen.
   //if an alien reaches it then it reverses the movement direction of all aliens.
   //Then calls for the aliens to update/move.

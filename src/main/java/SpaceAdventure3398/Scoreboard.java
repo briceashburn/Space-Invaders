@@ -2,6 +2,7 @@ package SpaceAdventure3398;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.nio.file.StandardCopyOption;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -24,17 +25,55 @@ public class Scoreboard
 
 	public Scoreboard()
 	{
-		this(Path.of("topScores.txt"));
+		this(defaultScoreFile(), Path.of("topScores.txt"));
+	}
+
+	static Path defaultScoreFile()
+	{
+		return Path.of(System.getProperty("user.home"), ".space-adventure-3398", "topScores.txt");
 	}
 
 	Scoreboard(Path filePath)
 	{
+		this(filePath, null);
+	}
+
+	private Scoreboard(Path filePath, Path legacyFile)
+	{
 		this.filePath = Objects.requireNonNull(filePath, "filePath");
 		currentScore = 0;
+		resetTopScores();
+		if (legacyFile != null)
+		{
+			migrateLegacyScoreFile(legacyFile, filePath);
+		}
 		readFile();
 	}
 
-	public void readFile()
+	static void migrateLegacyScoreFile(Path legacyFile, Path destination)
+	{
+		try
+		{
+			if (Files.exists(destination) || !Files.isRegularFile(legacyFile)
+				|| legacyFile.toAbsolutePath().normalize().equals(destination.toAbsolutePath().normalize()))
+			{
+				return;
+			}
+			Path parent = destination.toAbsolutePath().getParent();
+			if (parent != null)
+			{
+				Files.createDirectories(parent);
+			}
+			Files.copy(legacyFile, destination, StandardCopyOption.COPY_ATTRIBUTES);
+		}
+		catch (IOException e)
+		{
+			System.err.printf("Unable to migrate scores from %s to %s: %s%n",
+				legacyFile, destination, e.getMessage());
+		}
+	}
+
+	public boolean readFile()
 	{
 		List<ScoreLine> scores = new ArrayList<>();
 		try (BufferedReader reader = Files.newBufferedReader(filePath, StandardCharsets.UTF_8))
@@ -56,6 +95,7 @@ public class Scoreboard
 		catch (IOException e)
 		{
 			System.err.printf("Unable to read scores from %s: %s%n", filePath, e.getMessage());
+			return false;
 		}
 
 		scores.sort(Comparator.comparingLong(ScoreLine::score).reversed());
@@ -69,6 +109,15 @@ public class Scoreboard
 		}
 		topScores.clear();
 		topScores.addAll(scores);
+		return true;
+	}
+
+	private void resetTopScores()
+	{
+		for (int i = 0; i < MAX_SCORES; i++)
+		{
+			topScores.add(new ScoreLine(0, "------"));
+		}
 	}
 
 	private static ScoreLine parseLine(String line)
@@ -83,7 +132,7 @@ public class Scoreboard
 		{
 			long score = Long.parseLong(line.substring(0, separator).trim());
 			String name = line.substring(separator + 1).strip();
-			return name.isEmpty() ? null : new ScoreLine(score, name);
+			return score < 0 || name.isEmpty() ? null : new ScoreLine(score, name);
 		}
 		catch (NumberFormatException e)
 		{
@@ -133,7 +182,10 @@ public class Scoreboard
 
 	public void save(String name)
 	{
-		readFile();
+		if (!readFile())
+		{
+			return;
+		}
 		if (currentScore > topScores.get(MAX_SCORES - 1).score())
 		{
 			topScores.remove(MAX_SCORES - 1);

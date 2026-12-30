@@ -10,39 +10,26 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import javax.swing.*;
-import javax.imageio.ImageIO;
 
 public class ScoreBoardDisplay extends JPanel implements ActionListener
 {
   private static final Font SCORE_FONT = new Font("Courier", Font.BOLD, 30);
   private static final Color SCORE_COLOR = new Color(51, 150, 255);
 
-  final Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-  final int width = screenSize.width;
-  final int height = screenSize.height;
-  private BufferedImage background, panelTitle;
+  private final BufferedImage background;
+  private final BufferedImage panelTitle;
   private JButton back;//back button to return to menu
   private final ScreenManager manager;//screen manager
-  ImageIcon backPic;
+  private final ImageIcon backPic;
   private Scoreboard scoreboard;
-  private String[] scoreLines = new String[0];
 
   public ScoreBoardDisplay(ScreenManager manager)
   {
     this.manager = manager;
-	  this.backPic = new ImageIcon(getClass().getResource("/images/Back.png"));
-
-    //gets static background image
-    try
-    {
-      background = ImageIO.read(getClass().getResource("/images/stillBackground.png"));
-      panelTitle = ImageIO.read(getClass().getResource("/images/Score_Board_Panel.png"));
-    }
-    catch(Exception e)
-    {
-      System.out.println("background image not pulled");
-    }
-    this.setLayout(null);
+    backPic = GameResources.icon("Back.png");
+    background = GameResources.image("stillBackground.png");
+    panelTitle = GameResources.image("Score_Board_Panel.png");
+    setLayout(new BorderLayout());
     setButton();
   }
 
@@ -50,12 +37,14 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   private void setButton()
   {
     back = new JButton(backPic);
-    back.setBounds(30,40,80,30);
     back.setOpaque(false);
     back.setContentAreaFilled(false);
     back.setBorder(BorderFactory.createEmptyBorder());
     back.addActionListener(this);
-    this.add(back);
+    JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 20, 20));
+    topBar.setOpaque(false);
+    topBar.add(back);
+    add(topBar, BorderLayout.NORTH);
   }
 
   //makes the back button got back to the menu
@@ -82,7 +71,6 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   private void updateScoreLines()
   {
     if (scoreboard != null) {
-      scoreLines = scoreboard.getScores().lines().toArray(String[]::new);
       repaint();
     }
   }
@@ -91,27 +79,45 @@ public class ScoreBoardDisplay extends JPanel implements ActionListener
   public void paintComponent(Graphics g)
   {
     super.paintComponent(g);
-    if (background != null) {
-      g.drawImage(background,0,0,width,height,this);
-    } else {
-      g.setColor(Color.black);
-      g.fillRect(0,0,width,height);
-    }
-
-    if (panelTitle != null) {
-      g.drawImage(panelTitle,width/2-panelTitle.getWidth()/2,10,this);
-    }
-
+    int width = getWidth();
+    int height = getHeight();
+    g.drawImage(background, 0, 0, width, height, this);
+    g.drawImage(panelTitle, (width - panelTitle.getWidth()) / 2, 10, this);
     if (scoreboard != null) {
-      g.setFont(SCORE_FONT);
+      int fontSize = Math.max(12, Math.min(SCORE_FONT.getSize(), Math.min(width / 35, height / 20)));
+      g.setFont(SCORE_FONT.deriveFont((float) fontSize));
       g.setColor(SCORE_COLOR);
-      int x = 460;
-      int y = 200;
-      int offset = 30;
-      for (int lineNum = 0; lineNum < scoreLines.length; lineNum++) {
-        g.drawString(scoreLines[lineNum], x, y + lineNum * offset);
+      FontMetrics metrics = g.getFontMetrics();
+      int lineHeight = metrics.getHeight() + 4;
+      int rowCount = 12;
+      int y = Math.max(lineHeight, (height - rowCount * lineHeight) / 2 + metrics.getAscent());
+      drawCentered(g, "Score              Name", width / 2, y);
+      y += lineHeight;
+      drawCentered(g, "------------------------------", width / 2, y);
+      y += lineHeight;
+      for (int row = 0; row < 10; row++) {
+        String prefix = scoreboard.getScoreAt(row) + "     ";
+        int maxNameWidth = Math.max(0, width - 32 - metrics.stringWidth(prefix));
+        String name = fitName(scoreboard.getNameAt(row), metrics, maxNameWidth);
+        drawCentered(g, prefix + name, width / 2, y);
+        y += lineHeight;
       }
     }
+  }
+
+  private static void drawCentered(Graphics g, String text, int centerX, int baseline)
+  {
+    g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, baseline);
+  }
+
+  private static String fitName(String name, FontMetrics metrics, int maxWidth)
+  {
+    String fitted = name;
+    while (!fitted.isEmpty() && metrics.stringWidth(fitted + "...") > maxWidth)
+    {
+      fitted = fitted.substring(0, fitted.length() - 1);
+    }
+    return fitted.equals(name) ? fitted : fitted.isEmpty() ? "" : fitted + "...";
   }
 
 }
